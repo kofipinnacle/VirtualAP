@@ -97,13 +97,14 @@ void ttl_tc_clear(void) {
   netlink_send(&request.msg);
 }
 
-static int add_attr(struct nlmsghdr *msg, size_t capacity, unsigned short kind,
+static int add_attr(void *buffer, size_t capacity, unsigned short kind,
                     const void *data, size_t len) {
+  struct nlmsghdr *msg = buffer;
   size_t pos = NLMSG_ALIGN(msg->nlmsg_len);
   size_t space = RTA_SPACE(len);
   if (pos + space > capacity)
     return -1;
-  struct rtattr *attr = (struct rtattr *)((char *)msg + pos);
+  struct rtattr *attr = (struct rtattr *)((char *)buffer + pos);
   attr->rta_type = kind;
   attr->rta_len = RTA_LENGTH(len);
   memcpy(RTA_DATA(attr), data, len);
@@ -125,7 +126,7 @@ static int add_clsact(void) {
   request.tc.tcm_parent = TC_H_CLSACT;
   request.tc.tcm_handle = TC_H_MAKE(TC_H_CLSACT, 0);
   if (!request.tc.tcm_ifindex ||
-      add_attr(&request.msg, sizeof(request), TCA_KIND, "clsact",
+      add_attr(&request, sizeof(request), TCA_KIND, "clsact",
                sizeof("clsact")) < 0)
     return -1;
   int result = netlink_send(&request.msg);
@@ -147,7 +148,7 @@ static int attach(int program) {
   request.tc.tcm_parent = TC_H_MAKE(TC_H_CLSACT, TC_H_MIN_INGRESS);
   request.tc.tcm_info = TC_H_MAKE(49152U << 16, htons(ETH_P_ALL));
   if (!request.tc.tcm_ifindex ||
-      add_attr(msg, sizeof(request), TCA_KIND, "bpf", sizeof("bpf")) < 0)
+      add_attr(&request, sizeof(request), TCA_KIND, "bpf", sizeof("bpf")) < 0)
     return -1;
   size_t options_at = NLMSG_ALIGN(msg->nlmsg_len);
   struct rtattr *options = (struct rtattr *)((char *)msg + options_at);
@@ -155,10 +156,10 @@ static int attach(int program) {
   options->rta_len = RTA_LENGTH(0);
   msg->nlmsg_len = options_at + RTA_SPACE(0);
   unsigned int flags = TCA_BPF_FLAG_ACT_DIRECT;
-  if (add_attr(msg, sizeof(request), TCA_BPF_FD, &program, sizeof(program)) < 0 ||
-      add_attr(msg, sizeof(request), TCA_BPF_NAME, TC_NAME,
+  if (add_attr(&request, sizeof(request), TCA_BPF_FD, &program, sizeof(program)) < 0 ||
+      add_attr(&request, sizeof(request), TCA_BPF_NAME, TC_NAME,
                sizeof(TC_NAME)) < 0 ||
-      add_attr(msg, sizeof(request), TCA_BPF_FLAGS, &flags, sizeof(flags)) < 0)
+      add_attr(&request, sizeof(request), TCA_BPF_FLAGS, &flags, sizeof(flags)) < 0)
     return -1;
   options->rta_len = (unsigned short)(msg->nlmsg_len - options_at);
 
