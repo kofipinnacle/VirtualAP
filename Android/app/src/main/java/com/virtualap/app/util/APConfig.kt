@@ -16,7 +16,8 @@ data class APConfig(
     val hidden: Boolean = false,
     val security: String = "wpa2",   // open | wpa2 | wpa2wpa3 | wpa3
     val pmf: Boolean = false,        // Protected Management Frames (wpa2 only)
-    val ttlFix: Boolean = false,     // forwarded packets leave with TTL 64
+    val ttlFix: Boolean = false,
+    val ttlValue: String = "65",     // value applied before the forwarding hop
     val ipv6: Boolean = true,        // IPv6 for clients: NAT66, or the upstream's /64
     val containerMode: Boolean = false,
     val containerName: String = "",
@@ -32,11 +33,14 @@ data class APConfig(
     /** Random mode sends no MAC; the other two need one the kernel will take. */
     fun macValid(): Boolean = macMode == "random" || isValidMac(gatewayMac)
 
+    fun ttlValueValid(): Boolean = ttlValue.toIntOrNull()?.let { it in 2..255 } ?: false
+
     /** Everything the engine will reject on its own, checked before we shell out. */
     fun isValid(): Boolean =
         ssid.isNotBlank() && ssidFits() && passwordValid() && (ssid + password).none { it == '\n' || it == '\r' } &&
             (gateway.isBlank() || isValidIpv4(gateway)) && isValidDnsList(dnsServers) &&
-            (!containerMode || (containerName.isNotBlank() && macValid()))
+            (!containerMode || (containerName.isNotBlank() && macValid())) &&
+            (!ttlFix || ttlValueValid())
 
     /**
      * ap.conf, KEY='value' per line. The engine and the boot module read it; MAC_MODE is the
@@ -56,6 +60,7 @@ data class APConfig(
         "SECURITY" to security,
         "PMF" to pmf.flag(),
         "TTL_FIX" to ttlFix.flag(),
+        "TTL_VALUE" to ttlValue,
         "IPV6" to ipv6.flag(),
         "CONTAINER" to if (containerMode) containerName else "",
         "GW_MAC" to if (macMode == "random") "" else gatewayMac,
@@ -91,6 +96,7 @@ data class APConfig(
                 security = str("SECURITY", defaults.security),
                 pmf = bool("PMF", defaults.pmf),
                 ttlFix = bool("TTL_FIX", defaults.ttlFix),
+                ttlValue = str("TTL_VALUE", defaults.ttlValue),
                 ipv6 = bool("IPV6", defaults.ipv6),
                 containerMode = container.isNotEmpty(),
                 containerName = container,

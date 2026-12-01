@@ -156,18 +156,22 @@ still in the namespace it was plugged into.
 
 ## The TTL fix
 
-With `-T 1`, forwarded packets leave with TTL 64 (hop limit 64 for IPv6). When the
-kernel has the netfilter TTL target, rules live in the `vap_ttl` mangle chain, matched on
-the clients' source subnet in `FORWARD` after the forwarding hop. The backend probes for
+With `-T 1`, the app sets client packets to TTL 65 by default, so routed packets leave
+with TTL 64 (hop limit 64 for IPv6). `-t` or the app's TTL field changes the ingress
+value from 2 to 255, and the outgoing value is one less. The chosen value is saved as
+`TTL_VALUE` in `ap.conf`. When the kernel has the netfilter TTL target, rules live in the
+`vap_ttl` mangle chain, matched on the clients' source subnet in `FORWARD` after the
+forwarding hop. The backend probes for
 that target (`CONFIG_NETFILTER_XT_TARGET_HL`) in a chain nothing jumps to.
 
 On a routed hotspot without that target, a TC/BPF filter on `ap0` ingress sets TTL and
-hop limit to 65 before the phone's forwarding hop reduces them to 64. It adjusts the IPv4
-header checksum too. The BPF program is embedded in the engine; netlink attaches it to
+hop limit to the chosen value before the phone's forwarding hop reduces them. It adjusts
+the IPv4 header checksum too. The engine patches the program's TTL instruction before
+loading it, and netlink attaches it to
 `clsact` without pinning anything in bpffs. The monitor restores the filter if it is
 removed, and stopping the AP removes only VirtualAP's filter. Managed mode keeps the
-netfilter path because packets also pass through a container router, so an ingress value
-of 65 would be wrong. The app offers the toggle when either backend's probe succeeds;
+netfilter path because packets also pass through a container router, so one ingress
+adjustment would be wrong. The app offers the toggle when either backend's probe succeeds;
 managed mode reports an unavailable fix if it needs the TC fallback.
 
 ## The radio

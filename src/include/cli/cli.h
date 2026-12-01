@@ -29,6 +29,7 @@ struct vap_opts {
   char security[OPT_LEN];
   char pmf[OPT_LEN];
   char ttl_fix[OPT_LEN];
+  char ttl_value[OPT_LEN];
   char ipv6[OPT_LEN];
   char container[OPT_LEN];
   char gw_mac[OPT_LEN];

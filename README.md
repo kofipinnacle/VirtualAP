@@ -16,8 +16,7 @@ traffic goes: mobile data, Wi-Fi, or a VPN.
 - **Keep a fixed gateway.** The gateway address never changes, so port forwards and saved
   SSH targets keep working.
 - **Tune the radio.** 2.4 or 5 GHz, channel and width, WPA2 or WPA3, hidden network name.
-- **Hide tethering from your operator** with the optional TTL fix, on kernels that
-  support it.
+- **Adjust client TTL** with the optional fix, including a value you choose.
 
 ## Managed mode: OpenWrt runs your hotspot
 

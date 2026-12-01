@@ -106,8 +106,11 @@
     <string name="pmf_desc">Adds 802.11w protection to WPA2. Leave off if older devices fail to connect</string>
     <!-- TTL is the IP header field, keep the abbreviation -->
     <string name="ttl_fix_label">TTL fix</string>
-    <string name="ttl_fix_desc">Send clients\' traffic with the same TTL as the phone\'s own, so the operator cannot tell it is tethered</string>
+    <string name="ttl_fix_desc">Set the TTL of client traffic before the phone forwards it</string>
     <string name="ttl_fix_unsupported">TTL target and TC/BPF unavailable</string>
+    <string name="ttl_value_label">TTL before forwarding</string>
+    <string name="ttl_value_desc">Packets normally leave with one less than this value</string>
+    <string name="ttl_value_error">Enter a number from 2 to 255</string>
     <string name="ipv6_label" translatable="false">IPv6</string>
     <string name="ipv6_desc">Give clients IPv6 when the upstream has it. NAT66 on a private prefix where the kernel supports it, the upstream\'s own /64 otherwise</string>
     <string name="gateway_mac_label">Gateway MAC</string>

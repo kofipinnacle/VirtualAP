@@ -6,6 +6,7 @@
 #include "monitor/monitor.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "cli/cli.h"
@@ -96,7 +97,8 @@ static void ipv6_apply(struct nl *nl, const struct vap_opts *o,
    * refused it at the start refuses it again here, quietly: the start said
    * so already. */
   if (!strcmp(o->ttl_fix, "1"))
-    ttl_refresh(r->net.net, r->v6.mode ? r->v6.net : NULL);
+    ttl_refresh(r->net.net, r->v6.mode ? r->v6.net : NULL,
+                atoi(o->ttl_value));
 }
 
 void ipv6_off(struct nl *nl, const struct vap_opts *o, struct routed *r,

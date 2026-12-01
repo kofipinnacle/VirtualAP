@@ -41,9 +41,13 @@ const struct vap_key vap_keys[] = {
      "1=on); forced on for wpa2wpa3, required for wpa3",
      0},
     {'T', "TTL_FIX", F(ttl_fix), "0", "<0|1>",
-     "TTL fix: forwarded packets leave with TTL 64, so they\n"
-     "look like the phone's own (0=off [default], 1=on).\n"
+     "TTL fix: set client TTL before forwarding (0=off\n"
+     "[default], 1=on). Outgoing TTL is one lower.\n"
      "Needs the kernel's TTL target or TC/BPF (routed mode).",
+     0},
+    {'t', "TTL_VALUE", F(ttl_value), "65", "<2..255>",
+     "TTL set on client ingress (default: 65); routed packets\n"
+     "leave after one forwarding hop with one less.",
      0},
     {'6', "IPV6", F(ipv6), "1", "<0|1>",
      "IPv6 for clients (0=off, 1=on [default]): NAT66 on a\n"
@@ -153,7 +157,7 @@ void print_usage(const char *prog) {
          "\nstart options:\n",
          prog, prog, prog, prog, prog, prog, prog, prog);
   /* Start order, the one people read, not ap.conf's. */
-  static const char order[] = "spobcWgdwHAMKmT6";
+  static const char order[] = "spobcWgdwHAMKmTt6";
   for (const char *f = order; *f; f++) {
     const struct vap_key *k = by_flag(*f);
     if (!k)

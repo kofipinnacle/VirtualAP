@@ -667,6 +667,30 @@ private fun AdvancedCard(vm: APViewModel) {
             enabled = editable && vm.ttlFixSupported,
             icon = Icons.Default.SwapVert
         )
+        if (vm.config.ttlFix) {
+            val ttlError = !vm.config.ttlValueValid()
+            OutlinedTextField(
+                value = vm.config.ttlValue,
+                onValueChange = { value ->
+                    if (value.length <= 3 && value.all { it in '0'..'9' })
+                        vm.config = vm.config.copy(ttlValue = value)
+                },
+                label = { Text(stringResource(R.string.ttl_value_label)) },
+                supportingText = {
+                    if (ttlError)
+                        Text(stringResource(R.string.ttl_value_error), color = MaterialTheme.colorScheme.error)
+                    else
+                        Text(stringResource(R.string.ttl_value_desc))
+                },
+                isError = ttlError,
+                singleLine = true,
+                enabled = editable && vm.ttlFixSupported,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
+                shape = fieldShape,
+                colors = DsTextFieldDefaults.colors()
+            )
+        }
 
         // Routed mode only: in managed mode the container owns the LAN, IPv6 included.
         if (!vm.config.containerMode) {

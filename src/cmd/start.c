@@ -91,6 +91,13 @@ int cmd_start(struct vap_opts *o) {
     vap_error("Invalid DNS server: '%s'", entry);
     return 1;
   }
+  if (!strcmp(o->ttl_fix, "1") &&
+      (!*o->ttl_value || strlen(o->ttl_value) > 3 ||
+       !all_digits(o->ttl_value) || atoi(o->ttl_value) < 2 ||
+       atoi(o->ttl_value) > 255)) {
+    vap_error("TTL value must be an integer from 2 to 255.");
+    return 1;
+  }
   if (strcmp(o->hidden, "1"))
     strcpy(o->hidden, "0");
   /* WPA-PSK and SAE passphrases are 8-63 bytes; open networks carry none. */

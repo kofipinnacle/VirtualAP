@@ -13,7 +13,9 @@ static long (*skb_store_bytes)(struct __sk_buff *, __u32, const void *, __u32,
 
 SEC("classifier")
 int ttl_ingress(struct __sk_buff *skb) {
-  unsigned char type[2], ip[12], ttl = 65, checksum_bytes[2];
+  unsigned char type[2], ip[12], checksum_bytes[2];
+  volatile unsigned char configured_ttl = 65;
+  unsigned char ttl = configured_ttl;
   unsigned int old_word, checksum, sum;
 
   if (skb_load_bytes(skb, 12, type, sizeof(type)) < 0)

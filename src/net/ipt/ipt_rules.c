@@ -316,12 +316,12 @@ void ttl_clear(void) {
 
 /* IPv6 calls the same field hop limit, a target of its own that a kernel
  * with TTL can still lack; IPv4 stays fixed either way, with a word. */
-static void apply6(const char *src6) {
+static void apply6(const char *src6, const char *value) {
   if (!src6 || !*src6)
     return;
   MANGLE(AF_INET6, "-N", "vap_ttl");
   if (MANGLE(AF_INET6, "-A", "vap_ttl", "-s", src6, "-j", "HL", "--hl-set",
-             "64") != 0 ||
+             value) != 0 ||
       MANGLE(AF_INET6, "-I", "FORWARD", "-j", "vap_ttl") != 0) {
     MANGLE(AF_INET6, "-F", "vap_ttl");
     MANGLE(AF_INET6, "-X", "vap_ttl");
@@ -330,30 +330,35 @@ static void apply6(const char *src6) {
 }
 
 /* FORWARD only sees forwarded packets, after the kernel took its one off the
- * TTL, so the phone's own traffic is left alone and 64 is what leaves.
+ * TTL, so the phone's own traffic is left alone and the chosen value minus
+ * one leaves.
  * Matching the source keeps it to outbound packets: replies on their way to
  * the clients keep the TTL they arrived with. */
-int ttl_apply(const char *src4, const char *src6, bool tc_fallback) {
+int ttl_apply(const char *src4, const char *src6, bool tc_fallback, int ttl) {
+  char value[16];
+  snprintf(value, sizeof(value), "%d", ttl - 1);
   ttl_clear();
   MANGLE(AF_INET, "-N", "vap_ttl");
   if (MANGLE(AF_INET, "-A", "vap_ttl", "-s", src4, "-j", "TTL", "--ttl-set",
-             "64") != 0 ||
+             value) != 0 ||
       MANGLE(AF_INET, "-I", "FORWARD", "-j", "vap_ttl") != 0) {
     ttl_clear();
-    return tc_fallback ? ttl_tc_apply() : -1;
+    return tc_fallback ? ttl_tc_apply(ttl) : -1;
   }
-  apply6(src6);
+  apply6(src6, value);
   return 0;
 }
 
-int ttl_refresh(const char *src4, const char *src6) {
+int ttl_refresh(const char *src4, const char *src6, int ttl) {
   if (ttl_tc_active())
     return 0;
   /* The IPv4 jump gone means netd or a firewall app flushed mangle: all of
    * it goes back. */
   if (MANGLE(AF_INET, "-C", "FORWARD", "-j", "vap_ttl") != 0)
-    return ttl_apply(src4, src6, true);
+    return ttl_apply(src4, src6, true, ttl);
   clear(AF_INET6);
-  apply6(src6);
+  char value[16];
+  snprintf(value, sizeof(value), "%d", ttl - 1);
+  apply6(src6, value);
   return 0;
 }

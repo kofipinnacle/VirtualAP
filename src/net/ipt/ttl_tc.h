@@ -7,7 +7,7 @@
 
 bool ttl_tc_supported(void);
 bool ttl_tc_active(void);
-int ttl_tc_apply(void);
+int ttl_tc_apply(int ttl);
 void ttl_tc_clear(void);
 
 #endif

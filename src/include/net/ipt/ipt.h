@@ -39,22 +39,22 @@ struct ipt_net_arg {
 bool ipt_match_accept(int family, const unsigned char *e, const void *arg);
 bool ipt_match_masq(int family, const unsigned char *e, const void *arg);
 
-/* ipt_rules.c: The TTL fix: forwarded packets leave with TTL (hop limit) 64,
- * so tethered traffic looks like the phone's own to the operator. */
+/* ipt_rules.c: The TTL fix sets the outgoing TTL or hop limit to one less
+ * than the configured ingress value. */
 
 /* Does either the iptables TTL target or TC/BPF on ap0 work? */
 bool ttl_supported(void);
 /* Our rules live in a chain of their own, vap_ttl, so clearing them never
  * depends on knowing which subnet they were written for. */
 void ttl_clear(void);
-/* src4 = the tethered IPv4 source subnet, src6 the IPv6 one or NULL. 0, or -1
- * when neither backend can attach (everything undone). tc_fallback is for
- * routed mode only, where exactly one forwarding hop follows ap0 ingress. */
-int ttl_apply(const char *src4, const char *src6, bool tc_fallback);
+/* src4 = the tethered IPv4 source subnet, src6 the IPv6 one or NULL. ttl is
+ * the value before forwarding, from 2 to 255. 0, or -1 when neither backend
+ * can attach (everything undone). TC fallback is for routed mode only. */
+int ttl_apply(const char *src4, const char *src6, bool tc_fallback, int ttl);
 /* For a new IPv6 source prefix (NULL: none) while the fix is on: the IPv6
  * half again with the IPv4 rule left in place, so an IPv6 change never leaves
  * IPv4 unfixed while iptables runs; everything again when the IPv4 rule is
  * gone. ttl_apply's 0 or -1. */
-int ttl_refresh(const char *src4, const char *src6);
+int ttl_refresh(const char *src4, const char *src6, int ttl);
 
 #endif

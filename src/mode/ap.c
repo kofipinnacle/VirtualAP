@@ -398,8 +398,9 @@ void ap_ttl(const struct vap_opts *o, const char *src4, const char *src6) {
     return;
   }
   /* Managed mode routes once in the container and once on the phone. */
-  if (ttl_apply(src4, src6, !o->container[0]) == 0)
-    vap_log("  TTL fix : forwarded packets leave with TTL 64");
+  int ttl = atoi(o->ttl_value);
+  if (ttl_apply(src4, src6, !o->container[0], ttl) == 0)
+    vap_log("  TTL fix : forwarded packets leave with TTL %d", ttl - 1);
   else if (o->container[0])
     vap_warn("TTL fix in managed mode needs the kernel TTL target. "
              "Continuing without it.");

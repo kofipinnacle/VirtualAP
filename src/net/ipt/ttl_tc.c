@@ -51,14 +51,22 @@ static int bpf_call(enum bpf_cmd cmd, union bpf_attr *attr) {
   return (int)syscall(__NR_bpf, cmd, attr, sizeof(*attr));
 }
 
-static int load_program(void) {
+static int load_program(int ttl) {
+  if (ttl < 2 || ttl > 255)
+    return -1;
   struct rlimit limit = {RLIM_INFINITY, RLIM_INFINITY};
   setrlimit(RLIMIT_MEMLOCK, &limit);
+  struct bpf_insn insns[sizeof(ttl_tc_insns) / sizeof(ttl_tc_insns[0])];
+  memcpy(insns, ttl_tc_insns, sizeof(insns));
+  if (insns[TTL_TC_VALUE_INSN].code != (BPF_ALU64 | BPF_MOV | BPF_K) ||
+      insns[TTL_TC_VALUE_INSN].imm != 65)
+    return -1;
+  insns[TTL_TC_VALUE_INSN].imm = ttl;
   static const char license[] = "GPL";
   union bpf_attr attr = {0};
   attr.prog_type = BPF_PROG_TYPE_SCHED_CLS;
-  attr.insn_cnt = sizeof(ttl_tc_insns) / sizeof(ttl_tc_insns[0]);
-  attr.insns = (uint64_t)(uintptr_t)ttl_tc_insns;
+  attr.insn_cnt = sizeof(insns) / sizeof(insns[0]);
+  attr.insns = (uint64_t)(uintptr_t)insns;
   attr.license = (uint64_t)(uintptr_t)license;
   return bpf_call(BPF_PROG_LOAD, &attr);
 }
@@ -66,7 +74,7 @@ static int load_program(void) {
 bool ttl_tc_supported(void) {
   if (access(TC_BIN, X_OK) < 0)
     return false;
-  int fd = load_program();
+  int fd = load_program(65);
   if (fd < 0)
     return false;
   close(fd);
@@ -170,9 +178,9 @@ static int attach(int program) {
   return netlink_send(msg);
 }
 
-int ttl_tc_apply(void) {
+int ttl_tc_apply(int ttl) {
   ttl_tc_clear();
-  int fd = load_program();
+  int fd = load_program(ttl);
   if (fd < 0)
     return -1;
   int result = add_clsact() == 0 ? attach(fd) : -1;
