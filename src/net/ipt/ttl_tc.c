@@ -25,6 +25,7 @@
 #define TC_BIN "/system/bin/tc"
 #define TC_PREF "49152"
 #define TC_NAME "virtualap_ttl"
+#define TC_HANDLE 0x564150U
 
 static int netlink_send(struct nlmsghdr *msg) {
   int fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
@@ -77,7 +78,8 @@ bool ttl_tc_active(void) {
                         "ingress", NULL};
   char output[2048];
   return run_capture(show, output, sizeof(output)) == 0 &&
-         strstr(output, "pref " TC_PREF " bpf") && strstr(output, TC_NAME);
+         strstr(output, "pref " TC_PREF " bpf") &&
+         strstr(output, "handle 0x564150 " TC_NAME);
 }
 
 void ttl_tc_clear(void) {
@@ -94,6 +96,7 @@ void ttl_tc_clear(void) {
   request.tc.tcm_ifindex = (int)if_nametoindex(AP_IFACE);
   request.tc.tcm_parent = TC_H_MAKE(TC_H_CLSACT, TC_H_MIN_INGRESS);
   request.tc.tcm_info = TC_H_MAKE(49152U << 16, htons(ETH_P_ALL));
+  request.tc.tcm_handle = TC_HANDLE;
   netlink_send(&request.msg);
 }
 
@@ -147,6 +150,7 @@ static int attach(int program) {
   request.tc.tcm_ifindex = (int)if_nametoindex(AP_IFACE);
   request.tc.tcm_parent = TC_H_MAKE(TC_H_CLSACT, TC_H_MIN_INGRESS);
   request.tc.tcm_info = TC_H_MAKE(49152U << 16, htons(ETH_P_ALL));
+  request.tc.tcm_handle = TC_HANDLE;
   if (!request.tc.tcm_ifindex ||
       add_attr(&request, sizeof(request), TCA_KIND, "bpf", sizeof("bpf")) < 0)
     return -1;
