@@ -73,8 +73,8 @@ need to share a VPN or to repeat Wi-Fi.
 - An ARM phone, 64-bit or 32-bit. One APK covers both.
 - For access point auto-start: Magisk or KernelSU.
 - For managed mode: Droidspaces and its OpenWrt container (see above)
-- For the TTL fix: a kernel that supports it. The app tests for it and greys the option out
-  when it is missing, and the hotspot works the same without it.
+- For the TTL fix: the kernel's TTL target or TC/BPF support in routed mode. The app tests
+  for support and greys the option out when neither is available.
 
 ## Get started
 

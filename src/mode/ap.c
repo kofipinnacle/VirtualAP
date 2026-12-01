@@ -397,11 +397,15 @@ void ap_ttl(const struct vap_opts *o, const char *src4, const char *src6) {
     ttl_clear();
     return;
   }
-  if (ttl_apply(src4, src6) == 0)
+  /* Managed mode routes once in the container and once on the phone. */
+  if (ttl_apply(src4, src6, !o->container[0]) == 0)
     vap_log("  TTL fix : forwarded packets leave with TTL 64");
+  else if (o->container[0])
+    vap_warn("TTL fix in managed mode needs the kernel TTL target. "
+             "Continuing without it.");
   else
-    vap_warn("TTL fix is not available: the kernel or iptables lacks the "
-             "TTL target. Continuing without it.");
+    vap_warn("TTL fix is not available: neither iptables nor TC/BPF could "
+             "attach. Continuing without it.");
 }
 
 void ap_hold_signals(void) {

@@ -28,7 +28,7 @@ else
 endif
 
 # Every .c under src/ is part of the binary, so a new module needs no edit here.
-SRCS := $(shell find $(SRC_DIR) -name '*.c' | sort)
+SRCS := $(shell find $(SRC_DIR) -name '*.c' ! -name '*.bpf.c' | sort)
 
 # gcc only: -Wlogical-op and the -Wduplicated-* family are unknown to clang.
 CFLAGS  = -Wall -Wextra -Wpedantic -O2 -std=gnu11 -D_GNU_SOURCE -I$(SRC_DIR)/include -fno-pie

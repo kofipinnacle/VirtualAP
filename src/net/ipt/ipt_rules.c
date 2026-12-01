@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "internal.h"
 #include "net/ipt/ipt.h"
+#include "ttl_tc.h"
 
 #include <linux/netfilter.h>
 #include <linux/netfilter/nf_nat.h>
@@ -285,13 +286,17 @@ static bool nat_probe(int family) {
 #define MANGLE(fam, ...)                                                       \
   ipt_bin(fam, "mangle", (const char *const[]){__VA_ARGS__, NULL})
 
-bool ttl_supported(void) {
+static bool ttl_iptables_supported(void) {
   MANGLE(AF_INET, "-N", "vap_ttl_probe");
   bool ok = MANGLE(AF_INET, "-A", "vap_ttl_probe", "-j", "TTL", "--ttl-set",
                    "64") == 0;
   MANGLE(AF_INET, "-F", "vap_ttl_probe");
   MANGLE(AF_INET, "-X", "vap_ttl_probe");
   return ok;
+}
+
+bool ttl_supported(void) {
+  return ttl_iptables_supported() || ttl_tc_supported();
 }
 
 static void clear(int family) {
@@ -304,6 +309,7 @@ static void clear(int family) {
 }
 
 void ttl_clear(void) {
+  ttl_tc_clear();
   clear(AF_INET);
   clear(AF_INET6);
 }
@@ -327,24 +333,26 @@ static void apply6(const char *src6) {
  * TTL, so the phone's own traffic is left alone and 64 is what leaves.
  * Matching the source keeps it to outbound packets: replies on their way to
  * the clients keep the TTL they arrived with. */
-int ttl_apply(const char *src4, const char *src6) {
+int ttl_apply(const char *src4, const char *src6, bool tc_fallback) {
   ttl_clear();
   MANGLE(AF_INET, "-N", "vap_ttl");
   if (MANGLE(AF_INET, "-A", "vap_ttl", "-s", src4, "-j", "TTL", "--ttl-set",
              "64") != 0 ||
       MANGLE(AF_INET, "-I", "FORWARD", "-j", "vap_ttl") != 0) {
     ttl_clear();
-    return -1;
+    return tc_fallback ? ttl_tc_apply() : -1;
   }
   apply6(src6);
   return 0;
 }
 
 int ttl_refresh(const char *src4, const char *src6) {
+  if (ttl_tc_active())
+    return 0;
   /* The IPv4 jump gone means netd or a firewall app flushed mangle: all of
    * it goes back. */
   if (MANGLE(AF_INET, "-C", "FORWARD", "-j", "vap_ttl") != 0)
-    return ttl_apply(src4, src6);
+    return ttl_apply(src4, src6, true);
   clear(AF_INET6);
   apply6(src6);
   return 0;
